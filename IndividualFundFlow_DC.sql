@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 04/11/2026 21:41:45
+ Date: 03/12/2026 17:05:17
 */
 
 PRAGMA foreign_keys = false;
@@ -30,6 +30,7 @@ CREATE TABLE "IndividualFundFlow_DC" (
   "FundFlow_LargeOrder" real,
   "FundFlow_MediumOrder" real,
   "FundFlow_SmallOrder" real,
+  "Inspect" integer NOT NULL DEFAULT 1,
   PRIMARY KEY ("TradeDate", "StockCode")
 );
 
