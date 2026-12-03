@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 14/11/2026 17:57:25
+ Date: 03/12/2026 14:27:56
 */
 
 PRAGMA foreign_keys = false;
@@ -23,7 +23,7 @@ CREATE TABLE "FocusStock" (
   "FocusDate" DATE NOT NULL,
   "StockCode" TEXT NOT NULL,
   "StockName" TEXT,
-  "FocusType" integer DEFAULT 0,
+  "FocusType" integer NOT NULL DEFAULT 0,
   PRIMARY KEY ("FocusDate", "StockCode")
 );
 

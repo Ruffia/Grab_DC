@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 28/11/2026 12:59:11
+ Date: 03/12/2026 14:27:48
 */
 
 PRAGMA foreign_keys = false;
@@ -23,6 +23,7 @@ CREATE TABLE "Drop2LimitFocusStock" (
   "FocusDate" DATE NOT NULL,
   "StockCode" TEXT NOT NULL,
   "StockName" TEXT,
+  "FocusType" integer NOT NULL DEFAULT 0,
   PRIMARY KEY ("FocusDate", "StockCode")
 );
 
