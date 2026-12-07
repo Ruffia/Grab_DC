@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 27/11/2026 12:15:31
+ Date: 07/12/2026 13:28:27
 */
 
 PRAGMA foreign_keys = false;
@@ -35,5 +35,8 @@ INSERT INTO "Settings" VALUES ('DeltaPercent', '6.0', '净流入资金占近期�
 INSERT INTO "Settings" VALUES ('DeltaDays', '20', '统计多少天(交易日)的资金流数据');
 INSERT INTO "Settings" VALUES ('Drop2LimitDays', '8', '在Drop2Limit 页面显示多少天的数据');
 INSERT INTO "Settings" VALUES ('RealTimeFundFlowSource', 'XQ', '从XQ,DC,THS 中的一家获取实时数据');
+INSERT INTO "Settings" VALUES ('WeekRise', '2', '考察连续X周价格上涨的股票');
+INSERT INTO "Settings" VALUES ('MonthRise', '1', '考察连续X月价格上涨股票');
+INSERT INTO "Settings" VALUES ('NetInflow', '1000', '最近5个交易日净流入不小于X的股票');
 
 PRAGMA foreign_keys = true;
