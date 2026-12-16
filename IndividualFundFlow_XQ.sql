@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 05/11/2026 20:08:28
+ Date: 16/12/2026 18:31:14
 */
 
 PRAGMA foreign_keys = false;
@@ -23,9 +23,11 @@ CREATE TABLE "IndividualFundFlow_XQ" (
   "TradeDate" DATE NOT NULL,
   "StockCode" TEXT NOT NULL,
   "StockName" TEXT,
+  "MV" real,
   "Price" real,
   "Rise" real,
   "FundFlow_MainForce" real,
+  "Inspect" integer NOT NULL DEFAULT 1,
   PRIMARY KEY ("TradeDate", "StockCode")
 );
 

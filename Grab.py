@@ -87,26 +87,27 @@ EMPTY_TOLERANCE = 5             # 连续多少个交易日返回空就判定为�
 
 # 表必须包含的字段（用于启动时校验）
 REQUIRED_COLUMNS = [
-    "TradeDate", "StockCode", "StockName", "Price", "Rise",
+    "TradeDate", "StockCode", "StockName", "MV", "Price", "Rise",
     "FundFlow_MainForce", "FundFlow_SuperLargeOrder", "FundFlow_LargeOrder",
     "FundFlow_MediumOrder", "FundFlow_SmallOrder",
 ]
 
 # 应当是数值类型的列（校验用，避免被误建/误改回 TEXT）
 NUMERIC_COLUMNS = [
-    "Price", "Rise", "FundFlow_MainForce", "FundFlow_SuperLargeOrder",
+    "MV", "Price", "Rise", "FundFlow_MainForce", "FundFlow_SuperLargeOrder",
     "FundFlow_LargeOrder", "FundFlow_MediumOrder", "FundFlow_SmallOrder",
 ]
 
 # 幂等写入：主键冲突时更新其余字段，重复跑同一天不会报错
 UPSERT = f'''
 INSERT INTO "{TABLE}" (
-    "TradeDate", "StockCode", "StockName", "Price", "Rise",
+    "TradeDate", "StockCode", "StockName", "MV", "Price", "Rise",
     "FundFlow_MainForce", "FundFlow_SuperLargeOrder", "FundFlow_LargeOrder",
     "FundFlow_MediumOrder", "FundFlow_SmallOrder"
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT("TradeDate", "StockCode") DO UPDATE SET
     "StockName"                = excluded."StockName",
+    "MV"                       = excluded."MV",
     "Price"                    = excluded."Price",
     "Rise"                     = excluded."Rise",
     "FundFlow_MainForce"       = excluded."FundFlow_MainForce",
@@ -318,7 +319,8 @@ def check_table(conn: sqlite3.Connection) -> None:
     if bad:
         print(f'[提醒] 以下列不是数值类型，比较/排序会退化成文本：{", ".join(bad)}')
     else:
-        print("[信息] 表结构校验通过：10 个字段齐全，7 个数值列均为 REAL")
+        print(f"[信息] 表结构校验通过：{len(REQUIRED_COLUMNS)} 个字段齐全，"
+              f"{len(NUMERIC_COLUMNS)} 个数值列均为 REAL")
 
 
 def read_setting(conn: sqlite3.Connection, name: str):
@@ -381,14 +383,61 @@ def _num(value, quant):
     return v + 0.0                          # -0.0 归一成 0.0
 
 
-def to_rows(df: pd.DataFrame) -> list:
+def fetch_mv(pro, df: pd.DataFrame) -> dict:
+    """
+    取各交易日全市场总市值（daily_basic.total_mv，单位万元）→ 亿元。
+    返回 {(trade_date, ts_code): MV}。
+    """
+    out = {}
+    if df is None or df.empty:
+        return out
+    for day in sorted(df["trade_date"].astype(str).unique()):
+        mv_df, last_msg = None, ""
+        for attempt in range(1, API_RETRIES + 1):
+            try:
+                mv_df = pro.daily_basic(trade_date=day, fields="ts_code,total_mv")
+            except Exception as exc:
+                last_msg = str(exc)
+                if "每分钟" in last_msg:
+                    time.sleep(61)
+                    continue
+                if "权限" in last_msg or "积分" in last_msg:
+                    print(f"[警告] daily_basic 无权限（{last_msg}），{day} 的 MV 留空", file=sys.stderr)
+                    mv_df = None
+                    break
+                print(f"[警告] 第 {attempt}/{API_RETRIES} 次取市值失败：{last_msg[:100]}", file=sys.stderr)
+                time.sleep(API_WAIT)
+                continue
+            if is_api_down(mv_df):
+                last_msg = "返回 0 行 0 列（疑似服务端 502 或网关错误）"
+                print(f"[警告] 第 {attempt}/{API_RETRIES} 次取市值异常：{last_msg}", file=sys.stderr)
+                time.sleep(API_WAIT)
+                continue
+            break
+        if mv_df is None or mv_df.empty:
+            if mv_df is None:
+                print(f"[警告] {day} 未取到市值数据，MV 留空")
+            elif mv_df.empty:
+                print(f"[警告] {day} daily_basic 无数据，MV 留空")
+            continue
+        for rec in mv_df.itertuples(index=False):
+            v = _num(getattr(rec, "total_mv", None), _Q_PRICE)
+            out[(day, rec.ts_code)] = round(v / 10000.0, 2) if v is not None else None
+        print(f"  市值 {day}：{len(mv_df)} 只（daily_basic 总市值 / 10000 = 亿元）")
+    return out
+
+
+def to_rows(df: pd.DataFrame, mv_map: dict = None) -> list:
     """DataFrame -> executemany 用的元组列表，顺序与 UPSERT 一致。"""
+    mv_map = mv_map or {}
     rows = []
     for rec in df.itertuples(index=False):
+        day = str(rec.trade_date)
         rows.append((
             to_db_date(rec.trade_date),
             rec.ts_code,
             rec.name,
+            mv_map.get((day, rec.ts_code)),       # MV           总市值，亿元
             _num(rec.close, _Q_PRICE),           # Price        2 位小数
             _num(rec.pct_change, _Q_PRICE),      # Rise         2 位小数
             _num(rec.net_amount, _Q_FLOW),       # FundFlow_MainForce       1 位小数
@@ -528,7 +577,7 @@ def main(argv=None) -> int:
         if not check_completeness(conn, raw, args.allow_partial):
             return 2
 
-        rows = to_rows(raw)
+        rows = to_rows(raw, fetch_mv(pro, raw))
         print(f"\n待写入 {len(rows)} 行（价格/涨幅 {PRICE_DECIMALS} 位小数，"
               f"资金流 {FLOW_DECIMALS} 位小数），数据库：{os.path.abspath(args.db)}")
 
