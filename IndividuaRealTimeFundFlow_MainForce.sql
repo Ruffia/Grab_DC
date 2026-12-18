@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 16/12/2026 19:11:47
+ Date: 18/12/2026 08:38:31
 */
 
 PRAGMA foreign_keys = false;
@@ -28,7 +28,8 @@ CREATE TABLE "IndividuaRealTimeFundFlow_MainForce" (
   "Rise" NUMBER,
   "Source" TEXT,
   "Concern" integer NOT NULL DEFAULT 0,
-  "T0945" real DEFAULT 0,
+  "T0935" real,
+  "T0945" real,
   "T1000" real,
   "T1015" real,
   "T1030" real,
@@ -44,6 +45,8 @@ CREATE TABLE "IndividuaRealTimeFundFlow_MainForce" (
   "T1430" real,
   "T1445" real,
   "T1500" real,
+  "T1515" real,
+  "T1530" real,
   PRIMARY KEY ("TradeDate", "StockCode" DESC)
 );
 
