@@ -45,8 +45,6 @@ CREATE TABLE "IndividuaRealTimeFundFlow_MainForce" (
   "T1430" real,
   "T1445" real,
   "T1500" real,
-  "T1515" real,
-  "T1530" real,
   PRIMARY KEY ("TradeDate", "StockCode" DESC)
 );
 
