@@ -10,7 +10,7 @@
  Target Server Version : 3045000 (3.45.0)
  File Encoding         : 65001
 
- Date: 20/12/2026 10:57:22
+ Date: 20/12/2026 12:07:22
 */
 
 PRAGMA foreign_keys = false;
@@ -39,5 +39,6 @@ INSERT INTO "Settings" VALUES ('WeekRise', '2', '考察连续X周价格上涨的
 INSERT INTO "Settings" VALUES ('MonthRise', '1', '考察连续X月价格上涨股票');
 INSERT INTO "Settings" VALUES ('NetInflow', '1000', '最近5个交易日净流入不小于X的股票');
 INSERT INTO "Settings" VALUES ('Rise2LimitStudyDays', '30', '考察X交易日内的初次涨停数据');
+INSERT INTO "Settings" VALUES ('Rise2LimitInspectFundFlowPercent', '20', '考察涨停时涨停当天的资金流大于0且加上后续的资金流的和需要大于涨停当前的资金流入的百分比');
 
 PRAGMA foreign_keys = true;
